@@ -1,0 +1,86 @@
+[
+  {
+    "query": "What is our refund policy?",
+    "answer": "Customers may request a refund within 14 days of delivery. Items must be unused and in original packaging. Perishable goods and gift cards are not refundable. There is no restocking fee.",
+    "sources": [
+      "Refund_Policy.pdf"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What are our company policies on compliance?",
+    "answer": "Our company policies on compliance include reporting suspected violations to the Compliance Officer or the anonymous ethics mailbox, prohibiting retaliation, requiring all staff to complete compliance training every year by 30 June, declaring gifts worth more than INR 2,000 within 5 working days, and retaining customer invoices for 8 years and CCTV footage for 30 days.",
+    "sources": [
+      "Compliance_Policy.docx"
+    ],
+    "passed": true
+  },
+  {
+    "query": "How many earned leaves does an intern get?",
+    "answer": "An intern gets 6 earned leaves.",
+    "sources": [
+      "Leave_Policy.docx"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What is the hotel limit for grade G7 in a Tier 2 city?",
+    "answer": "The hotel limit for grade G7 in a Tier 2 city is INR 6400.",
+    "sources": [
+      "Travel_Expense_Policy.pdf"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What should I do if I lose my laptop?",
+    "answer": "If you lose your laptop, you should report it to the IT helpdesk within 2 hours, and IT will lock the account and wipe the device remotely.",
+    "sources": [
+      "IT_Security_SOP.txt"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What does SOP-SEC-014 cover?",
+    "answer": "SOP-SEC-014 covers laptop loss and security incidents. It includes reporting a lost or stolen laptop to the IT helpdesk within 2 hours, IT locking the account and wiping the device remotely, password requirements, filing a police report for theft, and escalating incident severity 1 to the CISO immediately.",
+    "sources": [
+      "IT_Security_SOP.txt"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What is the annual learning budget?",
+    "answer": "The annual learning budget is INR 25,000 per employee, unused amounts lapse on 31 March.",
+    "sources": [
+      "Employee_Handbook.pdf"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What are the payment terms with Kaveri Logistics?",
+    "answer": "The payment terms with Kaveri Logistics are 45 days from invoice date.",
+    "sources": [
+      "Vendor_Agreement_Scanned.pdf"
+    ],
+    "passed": true
+  },
+  {
+    "query": "When are supplier deliveries?",
+    "answer": "Supplier deliveries arrive every Tuesday and Friday.",
+    "sources": [
+      "Supplier_Email.txt"
+    ],
+    "passed": true
+  },
+  {
+    "query": "What is the CEO's salary?",
+    "answer": "I couldn't find an answer in the available documents.",
+    "sources": [],
+    "passed": true
+  },
+  {
+    "query": "What is our stock option policy?",
+    "answer": "I couldn't find an answer in the available documents.",
+    "sources": [],
+    "passed": true
+  }
+]
