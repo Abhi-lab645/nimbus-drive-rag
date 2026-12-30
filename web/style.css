@@ -1,0 +1,72 @@
+*{box-sizing:border-box}
+:root{font:16px/1.55 system-ui,sans-serif;color:#152e3b;background:#fafaf6;--teal:#086c60;--line:#dce2dd}
+body{margin:0;display:grid;grid-template-columns:285px 1fr;height:100dvh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:white;border-radius:11px;font-weight:550;font-size:.9rem;padding:11px 16px}
+button:hover{background:#e8f5f0;color:#10534f}
+button:disabled{opacity:.56;cursor:wait}
+:focus-visible{outline:3px solid #39b99d;outline-offset:3px}
+.primary{background:var(--teal);color:white;border:0}
+.primary:hover{background:#095349;color:white}
+small{font-size:.71rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--teal)}
+aside{background:#142e3c;color:#f8faf8;display:flex;flex-direction:column;padding:32px 25px;gap:60px;overflow:auto}
+header,nav,.counts,.actions,#ask{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-size:1.55rem;letter-spacing:-.04em;font-weight:670;justify-content:start}
+aside small{color:#9db8c2}
+h2{letter-spacing:-.035em;margin:5px 0 16px;font-size:1.4rem}
+.counts{border-block:1px solid #3c535f;padding:17px 0;margin-bottom:16px;color:#bdd0d6;font-size:.8rem;justify-content:start;gap:32px}
+b{display:block;color:white;font-size:1.4rem}
+aside button{width:100%;background:none;border-color:#49616b;margin:5px 0}
+#sync{background:#92e4ce;color:#122f38;border:none}
+#sync:hover{background:#b4f2df}
+#models{margin-top:auto;color:#b1c8cf;font-size:.8rem;white-space:pre-line}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+nav{padding:20px 5%;border-bottom:1px solid var(--line)}
+nav button,#close{background:none;border:none;color:#51666b}
+#feed{overflow:auto;flex:1;display:flex;flex-direction:column}
+#intro,#chat,footer{width:min(88%,780px);margin-inline:auto}
+#intro{margin-block:auto;padding:38px 0}
+h1{font:normal clamp(2.6rem,5.1vw,5.3rem)/1.03 Georgia,serif;letter-spacing:-.055em;margin:0}
+em,a,#email{color:var(--teal)}
+p{color:#56676b}
+#examples{display:grid;gap:9px;margin-top:32px;max-width:475px}
+#examples button{text-align:left}
+#examples button:after{content:'↗';float:right;color:var(--teal)}
+footer{padding:15px 0 30px}
+#status,#notice{font-size:.87rem;color:var(--teal);padding-bottom:9px}
+.error{color:#a2392d!important}
+#ask{padding:15px;background:white;border:1px solid #cbd6d1;border-radius:19px;box-shadow:0 6px 24px #1c38380c}
+textarea{resize:none;width:100%;border:none;padding:5px;background:none}
+#ask button{border-radius:50%;font-size:1.5rem;padding:0;min-width:45px;height:45px}
+dialog{width:min(94%,575px);padding:28px;border:0;color:inherit;border-radius:20px}
+dialog::backdrop{background:#0f263ab3}
+#close{float:right;font-size:1.6rem;padding:0 10px}
+ol{padding-left:22px;font-size:.92rem}
+li{margin-bottom:16px}
+label,#email{display:block;font-weight:600;margin:10px 0 5px}
+input{width:100%;padding:10px;border:1px solid #bcceca;border-radius:9px}
+#keyHint{margin:6px 0}
+body{overflow-wrap:anywhere}
+#chat p{white-space:pre-wrap;color:inherit}
+.question{background:#e0efe9;margin:25px 0 20px auto;border-radius:16px;padding:12px 18px;width:fit-content;max-width:90%}
+details{background:white;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:7px 0;font-size:.9rem}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+@media(max-width:720px){
+body{display:flex;flex-direction:column}
+aside{gap:10px;padding:14px 5%;flex-shrink:0;max-height:42dvh}
+aside small,#models{display:none}
+header{font-size:1.2rem}
+header svg{width:28px;height:28px}
+aside section{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px}
+aside h2{margin:0;font-size:1rem}
+.counts{border:none;padding:0;margin:0;gap:6px;justify-content:end;flex-wrap:wrap}
+b{font-size:.85rem;display:inline;margin-right:3px}
+aside button{font-size:.8rem;padding:10px 2px;margin:0}
+main{flex:1}
+nav{padding:5px 4%}
+footer{padding:10px 0 14px}
+#intro{padding:18px 0}
+#examples{margin-top:15px}
+.actions{flex-wrap:wrap}
+dialog{padding:20px}
+}

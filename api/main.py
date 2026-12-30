@@ -1,18 +1,20 @@
 """Run with uvicorn api.main:app from the repository root."""
-import hashlib
 import logging
-import os
 from collections import OrderedDict
 from pathlib import Path
 from threading import Lock
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import embedding
-from api.store import Busy, Store
-from connectors import DriveConnector, LocalConnector
+from api.store import Busy
+from api.connection import Connections, ConnectionRequest
 from search import rag
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,32 +44,59 @@ class Question(BaseModel):
 
 
 def create_app(*, connector_factory=None, store=None, mode=None):
-    folder_id = os.getenv("DRIVE_FOLDER_ID", "").strip()
-    mode = mode or os.getenv("SOURCE_MODE", "gdrive" if folder_id else "local")
-    if mode not in ("local", "gdrive"):
-        raise ValueError("Set SOURCE_MODE to local or gdrive")
-    root = Path(os.getenv("LOCAL_SOURCE_DIR", ROOT / "nimbus_sample_data/drive_upload")).resolve()
-    if mode == "gdrive" and not folder_id and connector_factory is None:
-        raise ValueError("Set DRIVE_FOLDER_ID when SOURCE_MODE=gdrive")
-    if connector_factory is None:
-        connector_factory = (lambda: DriveConnector(folder_id)) if mode == "gdrive" else (lambda: LocalConnector(root))
-    namespace = folder_id if mode == "gdrive" else str(root)
-    key = hashlib.sha256(f"{mode}:{namespace}".encode()).hexdigest()[:24]
-    if store is None:
-        store = Store(Path(os.getenv("STATE_DIR", ROOT / ".state")) / f"{key}.sqlite3")
+    connections = Connections(connector_factory=connector_factory, store=store, mode=mode)
+    connection_lock = Lock()
     cache = OrderedDict()
     lock = Lock()
     app = FastAPI(title="Nimbus Knowledge API", version="1.0.0",
                   description="Sync a document folder and ask questions with source evidence.")
 
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['localhost', '127.0.0.1', '[::1]', 'testserver'])
+    app.mount('/assets', StaticFiles(directory=ROOT / 'web', check_dir=False), name='assets')
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        # Credential bodies must never appear in validation responses.
+        details = [{key: error[key] for key in ('loc', 'msg', 'type')} for error in exc.errors()]
+        return JSONResponse(status_code=422, content={'detail': details})
+
+    @app.get('/', include_in_schema=False)
+    def home():
+        return FileResponse(ROOT / 'web/index.html')
+
+    @app.get('/connection')
+    def connection_status():
+        return connections.current.public()
+
+    @app.post('/connection')
+    def configure_connection(body: ConnectionRequest, request: Request):
+        origin = request.headers.get('origin')
+        if origin and origin != str(request.base_url).rstrip('/'):
+            raise HTTPException(403, 'Open this form from the local Nimbus app.')
+        if not connection_lock.acquire(blocking=False):
+            raise HTTPException(409, 'A connection test is already running.')
+        try:
+            result = connections.connect(body)
+            with lock:
+                cache.clear()
+            return result
+        except ValueError as exc:
+            raise HTTPException(422, 'Check the folder ID and service-account JSON key.') from exc
+        except Exception as exc:
+            raise HTTPException(502, 'Could not access this Drive folder. Enable the Drive API, share the folder with the service-account email as Viewer, and check the JSON key and folder URL.') from exc
+        finally:
+            connection_lock.release()
+
     @app.get("/health")
     def health():
-        return {"status": "ok", "source": mode, **store.stats()}
+        context = connections.current
+        return {"status": "ok", "source": context.mode, **context.store.stats()}
 
     @app.post("/sync-drive")
     def sync_drive():
+        context = connections.current
         try:
-            return {"source": mode, **store.sync(connector_factory())}
+            return {"source": context.mode, **context.store.sync(context.factory())}
         except Busy as exc:
             raise HTTPException(409, "A sync is already running. Retry when it finishes.") from exc
         except embedding.ModelError as exc:
@@ -78,13 +107,14 @@ def create_app(*, connector_factory=None, store=None, mode=None):
 
     @app.post("/ask")
     def ask(body: Question):
+        context = connections.current
         try:
-            generation, rows = store.snapshot(body.filters)
+            generation, rows = context.store.snapshot(body.filters)
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         if generation == 0:
             raise HTTPException(409, "Run POST /sync-drive before asking a question.")
-        cache_key = (generation, body.model_dump_json(), embedding.CHAT_MODEL)
+        cache_key = (context.cache_key, generation, body.model_dump_json(), embedding.CHAT_MODEL)
         with lock:
             if cache_key in cache:
                 cache.move_to_end(cache_key)

@@ -2,6 +2,23 @@
 
 Ask questions about a Google Drive folder and get answers with filenames, page numbers where available, and quotations from the source. FastAPI serves two endpoints, `POST /sync-drive` and `POST /ask`. Ollama runs both models locally. A bundled fictional Nimbus Retail dataset lets you try the whole pipeline before connecting Drive.
 
+## Browser workspace and Google Drive setup
+
+Open [Nimbus](http://127.0.0.1:8765/) after starting the server. The frontend provides chat with expandable source passages, document counts, sync controls, and a **Set up Google Drive** form. The frontend and API share one server.
+
+To connect your own folder through the form, complete these steps once.
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/), select or create a project, and [enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+2. Open [Service Accounts](https://console.cloud.google.com/iam-admin/serviceaccounts). Choose **Create service account**, enter a name such as `nimbus-reader`, and finish creation. Access to your Drive files is granted through folder sharing.
+3. Open that account and choose **Keys → Add key → Create new key → JSON**. Google downloads the credential file. [Google key creation instructions](https://cloud.google.com/iam/docs/creating-managing-service-account-keys)
+4. In Nimbus, select **Set up Google Drive** and choose the downloaded JSON file. The form displays the service-account email from that file.
+5. In Google Drive, share your document folder with that exact email as **Viewer**. Copy the folder URL, paste it into Nimbus, and select **Test & connect**.
+6. Once access is verified, select **Sync documents**. When sync finishes, ask a question. Repeat sync after editing, renaming, adding, or deleting source files.
+
+The server tests the full folder inventory before saving a connection. Failed tests retain the previous source. Successful settings are saved in `.state/connection.json` with file mode `0600` and restored on restart. This file contains the credential and is covered by `.gitignore`. The browser clears the file picker on closing the form. An existing server credential can also be reused by leaving the picker blank. Google Cloud credential creation and Drive sharing require access to your Google account.
+
+Choose **Use local sample** in the same form to return to the bundled documents. Source changes clear chat and isolate answer caches. Environment settings `SOURCE_MODE` and `DRIVE_FOLDER_ID` take precedence over saved settings on restart. Run a single server worker for interactive connection management. The server accepts localhost hosts and checks browser origins on the credential endpoint.
+
 ## Run the sample on macOS
 
 Use Python 3.11, Poppler, Tesseract with English data, and Ollama. On a Mac with Homebrew, install any missing prerequisites.

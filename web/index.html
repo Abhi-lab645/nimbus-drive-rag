@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nimbus · Document search</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body>
+<aside>
+<header><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#88e2ca"/><path d="M9 26V10L27 26V10M16 10l11 10" fill="none" stroke="#122937" stroke-width="3" stroke-linejoin="round"/></svg>Nimbus</header>
+<section>
+<small>Document source</small>
+<h2 id="source">Checking source…</h2>
+<div class="counts"><div><b id="docs">—</b>Documents</div><div><b id="chunks">—</b>Chunks</div></div>
+<button id="sync" disabled>↻ &nbsp; Sync documents</button>
+<button id="settings" aria-haspopup="dialog">Set up Google Drive</button>
+</section>
+<p id="models"></p>
+</aside>
+<main>
+<nav><small>Ask Nimbus</small><button id="clear">Clear chat</button></nav>
+<div id="feed">
+<section id="intro">
+<h1>What would you like<br>to <em>find out?</em></h1>
+<p>Ask a question and check the passages behind the answer.</p>
+<div id="examples">
+<button>What is our refund policy?</button>
+<button>What should I do if I lose my laptop?</button>
+<button>What is the annual learning budget?</button>
+</div>
+</section>
+<div id="chat" role="log"></div>
+</div>
+<footer>
+<div id="status" role="status"></div>
+<form id="ask">
+<textarea required rows="2" maxlength="1500" aria-label="Question" placeholder="Ask about your documents…"></textarea>
+<button class="primary" disabled aria-label="Send question">↑</button>
+</form>
+</footer>
+</main>
+<dialog aria-labelledby="title">
+<button id="close" aria-label="Close settings">×</button>
+<small>Document source</small>
+<h2 id="title">Connect Google Drive</h2>
+<form id="connection" autocomplete="off">
+<ol>
+<li>Enable the <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noreferrer">Google Drive API</a> in your Google Cloud project.</li>
+<li>Open <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noreferrer">Service Accounts</a> and create an account. Open it and choose <strong>Keys → Add key → Create new key → JSON</strong>.
+<label for="key">Service account key</label>
+<input id="key" type="file" accept=".json,application/json">
+<p id="keyHint"></p>
+Keep this file private. Only submit it to a server you trust.</li>
+<li>Share the Drive folder with this account as a <strong>Viewer</strong>.
+<div id="email"></div>
+<label for="folder">Drive folder URL or ID</label>
+<input id="folder" type="text" required placeholder="https://drive.google.com/drive/folders/…"></li>
+<li>Test the connection, then select <strong>Sync documents</strong> in the workspace.</li>
+</ol>
+<div id="notice" role="status"></div>
+<div class="actions"><button type="button" id="sample">Use local sample</button><button class="primary">Test &amp; connect</button></div>
+</form>
+</dialog>
+</body>
+</html>
