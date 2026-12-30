@@ -8,6 +8,8 @@ Open [Nimbus](http://127.0.0.1:8765/) after starting the server. The frontend pr
 
 Follow-up questions such as “What happens if I don’t use it?” use the previous answered question to resolve the subject. The API accepts an optional `previous_query` and returns `resolved_query` for subsequent turns. Clearing the chat or changing the source resets the context. Answers still require document evidence. Pronoun resolution uses the chat model and can be ambiguous, so naming the subject is useful when a follow-up refers to several things.
 
+Short follow-ups can also replace a grade, city tier, leave type, or employment type. Structured travel and leave rows are matched by their exact labels, and comparisons use the stored values. Drive citations include links to the original files when available.
+
 To connect your own folder through the form, complete these steps once.
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/), select or create a project, and [enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
@@ -123,7 +125,14 @@ The exact FAISS search fits a small single-user corpus in memory. Sync limits ea
 .venv/bin/python -m pytest -q
 .venv/bin/python examples/evaluate.py
 .venv/bin/python -m examples.sync_demo
+.venv/bin/python examples/check_question_set.py --workers 4 > /tmp/nimbus-qa-results.jsonl
 ```
+
+The question-set runner uses the 154 prompts in [qa_stress_questions.txt](examples/qa_stress_questions.txt). A leading `+` marks a follow-up in the same conversation. Each output row includes the answer, sources, resolved query, and HTTP status for review. It exercises the configured live source and models and can take several minutes.
+
+[Reviewed live results](examples/qa_stress_results.jsonl) contain the full run and targeted retests after fixes. The `validation_stage` field identifies which rows were retested. A successful HTTP status means the request completed, and the answer and sources still need review. The suite includes questions with no documented answer, malicious instructions, and ambiguous follow-ups.
+
+The answer layer matches structured grade and leave rows exactly, applies explicit policy thresholds, and checks for commonly confused topics such as payroll and refunds. Where generation fails verification, it can return a directly relevant source sentence. These checks can still miss ambiguous wording or gaps in the source documents.
 
 The test suite uses real sample files, a simulated Drive API and deterministic model doubles. The last two commands use real Ollama models. The evaluator expects a running API with the original sample dataset synced, either locally or in Drive. The sync demo creates a temporary copy, edits the refund PDF, renames the SOP, deletes the leave policy and checks the answers. It leaves the bundled files intact.
 

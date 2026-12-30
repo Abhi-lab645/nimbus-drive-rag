@@ -91,6 +91,12 @@ function showAnswer(query, data) {
       const detail = add(chat, "details", "");
       add(detail, "summary", item.file_name + (item.page ? " · Page " + item.page : ""));
       add(detail, "p", item.quote);
+      if (item.url?.startsWith("https://drive.google.com/file/d/")) {
+        const link = add(detail, "a", "Open in Google Drive");
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
     }
   } else if (data.sources?.length) {
     add(chat, "p", "Sources · " + data.sources.join(", "));
@@ -105,7 +111,7 @@ $("#ask").onsubmit = event => {
   run("Searching documents and checking sources…", async () => {
     const data = await api("/ask", {query, previous_query: previousQuery || null});
     showAnswer(query, data);
-    if (data.sources?.length) previousQuery = data.resolved_query || query;
+    previousQuery = data.resolved_query || query;
     if (question.value.trim() === query) question.value = "";
     statusMessage("");
     question.focus();

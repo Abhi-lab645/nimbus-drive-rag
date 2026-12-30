@@ -1,5 +1,6 @@
 """Run with uvicorn api.main:app from the repository root."""
 import logging
+import re
 from collections import OrderedDict
 from pathlib import Path
 from threading import Lock
@@ -122,9 +123,19 @@ def create_app(*, connector_factory=None, store=None, mode=None):
                 return {**cache[cache_key], "cached": True}
         try:
             question = rag.resolve_question(body.query, body.previous_query)
-            hits = rag.retrieve(question, rows, embedding.embed([question], query=True),
-                                body.top_k) if rows else []
-            response = {**rag.answer(question, hits), "generation": generation,
+            answer = (rag.document_link_answer(question, rows) or rag.named_policy_answer(question, rows) or
+                      rag.refund_window_answer(question, rows) or
+                      rag.policy_rule_answer(question, rows) or
+                      rag.leave_entitlement_answer(question, rows) or rag.table_answer(question, rows))
+            if answer is None:
+                hits = rag.retrieve(question, rows, embedding.embed([question], query=True),
+                                    body.top_k) if rows else []
+                answer = rag.answer(question, hits)
+            drive_ids = {r["doc_id"] for r in rows if r.get("source") == "gdrive"}
+            for citation in answer.get("citations", []):
+                if citation["doc_id"] in drive_ids and re.fullmatch(r"[A-Za-z0-9_-]+", citation["doc_id"]):
+                    citation["url"] = f'https://drive.google.com/file/d/{citation["doc_id"]}/view'
+            response = {**answer, "generation": generation,
                         "resolved_query": question}
         except embedding.ModelError as exc:
             raise HTTPException(503, str(exc)) from exc
