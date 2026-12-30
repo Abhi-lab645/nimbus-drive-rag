@@ -1,0 +1,105 @@
+# Nimbus Drive RAG
+
+Ask questions about a Google Drive folder and get answers with filenames, page numbers where available, and quotations from the source. FastAPI serves two endpoints, `POST /sync-drive` and `POST /ask`. Ollama runs both models locally. A bundled fictional Nimbus Retail dataset lets you try the whole pipeline before connecting Drive.
+
+## Run the sample on macOS
+
+Use Python 3.11, Poppler, Tesseract with English data, and Ollama. On a Mac with Homebrew, install any missing prerequisites.
+
+```sh
+brew install python@3.11 poppler tesseract ollama
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Start Ollama with `ollama serve` if it is not already running. In a terminal in this repository, download the models once and launch the API.
+
+```sh
+ollama pull nomic-embed-text
+ollama pull qwen2.5:7b-instruct
+.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8765
+```
+
+Open [the API explorer](http://127.0.0.1:8765/docs), or use a second terminal.
+
+```sh
+curl -sS -X POST http://127.0.0.1:8765/sync-drive
+curl -sS http://127.0.0.1:8765/ask -H 'Content-Type: application/json' \
+  -d '{"query":"How many earned leaves does an intern get?"}'
+```
+
+The sample answer is **6 earned leaves**, sourced to `Leave_Policy.docx`. The response includes `answer`, `sources`, `citations`, the index `generation`, and whether the response was `cached`. Each citation identifies the document and chunk and includes a verbatim passage. When supporting evidence is missing, the API returns an abstention with empty sources.
+
+## Connect Google Drive
+
+1. Enable the Google Drive API in a Google Cloud project and create or select a service account. Give its email Viewer access to the intended Drive folder. The connector requests the `drive.readonly` scope.
+2. For the assignment demo, upload the contents of `nimbus_sample_data/drive_upload/` into that folder, keeping the subfolders. To exercise native Google Docs export, convert the two DOCX files to Google Docs and keep the converted copies in place of the originals.
+3. Set the folder ID from its Drive URL and configure Application Default Credentials. For a service-account JSON, set the path to a file outside this checkout. On infrastructure with an attached service account, use its ambient credentials. [Google credential setup](https://cloud.google.com/docs/authentication/provide-credentials-adc)
+
+```sh
+export DRIVE_FOLDER_ID='your-folder-id'
+export GOOGLE_APPLICATION_CREDENTIALS='/absolute/path/outside/repository/service-account.json'
+export SOURCE_MODE=gdrive
+.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8766
+curl -sS -X POST http://127.0.0.1:8766/sync-drive
+```
+
+Run the curl command in a second terminal. Check `GET /health` for `"source":"gdrive"` and the number of indexed documents. Repeat the sync after a Drive edit, move, rename or trash operation. Local and Drive sources get separate index files. Native Docs export as DOCX so table cells retain their column associations. [Drive downloads and exports](https://developers.google.com/workspace/drive/api/guides/manage-downloads)
+
+## Architecture
+
+| Component | Role |
+| --- | --- |
+| `connectors/` | Recursively inventory the configured folder. Drive follows pagination, skips shortcuts, and tracks file IDs and versions. The local connector reads filesystem identities and revisions. |
+| `processing/` | Extract PDF pages with Poppler and OCR image-only pages with Tesseract. Preserve table labels, normalize Unicode, decode UTF-8 or Latin-1, and split prose into bounded fragments. |
+| `embedding/` | Generate normalized vectors using Nomic document and query prefixes, batching up to 32 texts per request. |
+| `api/store.py` | Persist text, vectors, metadata and exclusions in SQLite. Compare revisions on sync, reuse identical content for same-document updates, and commit one atomic snapshot. |
+| `search/rag.py` | Build a FAISS inner-product index over the eligible rows for each uncached question. Blend cosine similarity with rarity-weighted term matches, pass ranked evidence to Qwen, and verify quoted passages and record IDs. |
+| `api/main.py` | Validate requests, expose sync status, and cache up to 256 answers per process keyed by request, model and committed generation. |
+
+SQLite WAL allows queries to read the last committed generation during sync. The request waits for the sync result, with blocking work handled by FastAPI's worker threads. A second writer may receive HTTP 409. A failed listing, download or embedding run rolls back the update. Unchanged files bypass parsing and embedding. An embedding model tag or pipeline version change triggers a rebuild on the next sync.
+
+### Retrieval scope
+
+The default search excludes `Archive`, so superseded policy versions and archived duplicates do not compete with active policy documents. Every connector skips folders named `Restricted` (case-insensitive) before ingestion. The API is a single-user, loopback service using one source identity. The folder exclusion is a demo policy. A shared deployment would require authentication and per-user authorization enforced during retrieval.
+
+Use exact metadata filters to limit a question to a document or source. To query an archived policy explicitly, include it in the filter.
+
+```json
+{
+  "query": "What was the refund window?",
+  "top_k": 5,
+  "filters": {"include_archive": true, "file_name": "Refund_Policy_2024.pdf"}
+}
+```
+
+`top_k` accepts 1–16 and defaults to 8. The other exact filters are `doc_id` and `source` (`local` or `gdrive`). Filenames come from the source. Google Docs may have no extension.
+
+### Configuration
+
+| Variable | Default or effect |
+| --- | --- |
+| `SOURCE_MODE` | `gdrive` when a Drive folder ID is configured, otherwise `local` |
+| `LOCAL_SOURCE_DIR` | Bundled `nimbus_sample_data/drive_upload` directory |
+| `DRIVE_FOLDER_ID` | Root of the Drive inventory |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Optional path for Google's credential loader |
+| `STATE_DIR` | `.state/` inside the project, containing the persistent database |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` |
+| `EMBED_MODEL` | `nomic-embed-text` |
+| `CHAT_MODEL` | `qwen2.5:7b-instruct` |
+
+The exact FAISS search fits a small single-user corpus in memory. Sync limits each file to 32 MiB. OCR uses English language data. An encrypted, unreadable, empty or unsupported document is reported in the sync result. Source quotations can be inspected alongside answers because an exact quote check alone cannot verify every claim a model makes.
+
+## Reproduce the checks
+
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
+.venv/bin/python examples/evaluate.py
+.venv/bin/python -m examples.sync_demo
+```
+
+The test suite uses real sample files, a simulated Drive API and deterministic model doubles. The last two commands use real Ollama models. The evaluator expects a running local API with the original sample dataset synced. The sync demo creates a temporary copy, edits the refund PDF, renames the SOP, deletes the leave policy and checks the answers. It leaves the bundled files intact.
+
+The reference run indexed 11 documents into 127 chunks. Four additional files were reported as encrypted, corrupt, empty or unsupported. All 11 sample questions passed their expected-source and answer checks, including abstentions for CEO salary and stock options. After incremental sync, the refund window changed from 14 to 10 days, the SOP citation used its new filename, and the deleted leave policy yielded an abstention. Drive pagination, media reads and Docs exports were tested with a simulated API; a live account sync requires a shared folder and credentials. [Recorded sample questions and outputs](examples/sample-answers.json)
