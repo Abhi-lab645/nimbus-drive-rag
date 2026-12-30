@@ -32,6 +32,7 @@ class Filters(BaseModel):
 class Question(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     query: str = Field(min_length=1, max_length=1500)
+    previous_query: str | None = Field(default=None, max_length=1500)
     top_k: int = Field(default=8, ge=1, le=16)
     filters: Filters = Field(default_factory=Filters)
 
@@ -120,10 +121,11 @@ def create_app(*, connector_factory=None, store=None, mode=None):
                 cache.move_to_end(cache_key)
                 return {**cache[cache_key], "cached": True}
         try:
-            question = rag.question_only(body.query)
+            question = rag.resolve_question(body.query, body.previous_query)
             hits = rag.retrieve(question, rows, embedding.embed([question], query=True),
                                 body.top_k) if rows else []
-            response = {**rag.answer(question, hits), "generation": generation}
+            response = {**rag.answer(question, hits), "generation": generation,
+                        "resolved_query": question}
         except embedding.ModelError as exc:
             raise HTTPException(503, str(exc)) from exc
         with lock:

@@ -6,6 +6,8 @@ Ask questions about a Google Drive folder and get answers with filenames, page n
 
 Open [Nimbus](http://127.0.0.1:8765/) after starting the server. The frontend provides chat with expandable source passages, document counts, sync controls, and a **Set up Google Drive** form. The frontend and API share one server.
 
+Follow-up questions such as “What happens if I don’t use it?” use the previous answered question to resolve the subject. The API accepts an optional `previous_query` and returns `resolved_query` for subsequent turns. Clearing the chat or changing the source resets the context. Answers still require document evidence. Pronoun resolution uses the chat model and can be ambiguous, so naming the subject is useful when a follow-up refers to several things.
+
 To connect your own folder through the form, complete these steps once.
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/), select or create a project, and [enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).

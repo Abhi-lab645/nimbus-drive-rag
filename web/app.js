@@ -4,6 +4,7 @@ const dialog = $("dialog");
 const question = $("textarea");
 let busy = false;
 let configuredEmail = "";
+let previousQuery = "";
 
 function statusMessage(message, error = false) {
   const box = dialog.open ? $("#notice") : $("#status");
@@ -66,6 +67,7 @@ function clearChat() {
   $("#chat").replaceChildren();
   $("#intro").hidden = false;
   question.value = "";
+  previousQuery = "";
   statusMessage("");
 }
 
@@ -101,8 +103,9 @@ $("#ask").onsubmit = event => {
   const query = question.value.trim();
   if (!query) return statusMessage("Enter a question.", true);
   run("Searching documents and checking sources…", async () => {
-    const data = await api("/ask", {query});
+    const data = await api("/ask", {query, previous_query: previousQuery || null});
     showAnswer(query, data);
+    if (data.sources?.length) previousQuery = data.resolved_query || query;
     if (question.value.trim() === query) question.value = "";
     statusMessage("");
     question.focus();

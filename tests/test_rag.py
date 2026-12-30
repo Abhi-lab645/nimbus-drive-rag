@@ -100,3 +100,23 @@ def test_unrelated_real_quote_rejected_by_verifier(monkeypatch):
 
     monkeypatch.setattr(embedding, "request", chat)
     assert rag.answer("How many interns are there?", [row("leave", "Intern | Earned: 6")])["sources"] == []
+
+
+def test_followup_resolves_previous_question_without_answer_facts(monkeypatch):
+    def chat(endpoint, body):
+        payload = json.loads(body["messages"][1]["content"])
+        assert payload == {"previous_question": "What is the annual learning budget?",
+                           "current_question": "What happens if I don't use it?"}
+        return {"message": {"content": json.dumps({
+            "question": "What happens if I don't use the annual learning budget?"
+        })}}
+
+    monkeypatch.setattr(embedding, "request", chat)
+    assert rag.resolve_question("What happens if I don't use it?",
+        "What is the annual learning budget?") == "What happens if I don't use the annual learning budget?"
+    assert rag.resolve_question("What happens if I don't use it?", None) == "What happens if I don't use it?"
+
+
+def test_invalid_rewrite_falls_back(monkeypatch):
+    monkeypatch.setattr(embedding, "request", lambda *args: {"message": {"content": "{}"}})
+    assert rag.resolve_question("When does it expire?", "What is the refund window?") == "When does it expire?"
