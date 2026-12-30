@@ -77,6 +77,12 @@ Run the curl command in a second terminal. Check `GET /health` for `"source":"gd
 
 SQLite WAL allows queries to read the last committed generation during sync. The request waits for the sync result, with blocking work handled by FastAPI's worker threads. A second writer may receive HTTP 409. A failed listing, download or embedding run rolls back the update. Unchanged files bypass parsing and embedding. An embedding model tag or pipeline version change triggers a rebuild on the next sync.
 
+### Answer grounding
+
+User statements are unverified and do not update the index. When a statement precedes a question, Nimbus extracts the question for retrieval and generation. The answer layer checks that quoted passages exist in the retrieved records, checks numeric values against the cited records, and asks a separate model pass whether the evidence supports the answer to the specific question. Unsupported answers are replaced with an abstention. For example, leave entitlements cannot establish the number of interns.
+
+The verifier is model-based and can make mistakes. These checks reduce unsupported answers and prompt injection risk without guaranteeing that every response is correct. Update the source documents and sync to make a new fact available to Nimbus.
+
 ### Retrieval scope
 
 The default search excludes `Archive`, so superseded policy versions and archived duplicates do not compete with active policy documents. Every connector skips folders named `Restricted` (case-insensitive) before ingestion. The API is a single-user, loopback service using one source identity. The folder exclusion is a demo policy. A shared deployment would require authentication and per-user authorization enforced during retrieval.

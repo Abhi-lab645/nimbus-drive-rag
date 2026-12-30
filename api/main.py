@@ -120,9 +120,10 @@ def create_app(*, connector_factory=None, store=None, mode=None):
                 cache.move_to_end(cache_key)
                 return {**cache[cache_key], "cached": True}
         try:
-            hits = rag.retrieve(body.query, rows, embedding.embed([body.query], query=True),
+            question = rag.question_only(body.query)
+            hits = rag.retrieve(question, rows, embedding.embed([question], query=True),
                                 body.top_k) if rows else []
-            response = {**rag.answer(body.query, hits), "generation": generation}
+            response = {**rag.answer(question, hits), "generation": generation}
         except embedding.ModelError as exc:
             raise HTTPException(503, str(exc)) from exc
         with lock:
