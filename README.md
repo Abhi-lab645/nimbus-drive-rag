@@ -2,6 +2,18 @@
 
 Ask questions about a Google Drive folder and get answers with filenames, page numbers where available, and quotations from the source. FastAPI serves two endpoints, `POST /sync-drive` and `POST /ask`. Ollama runs both models locally. A bundled fictional Nimbus Retail dataset lets you try the whole pipeline before connecting Drive.
 
+## Demo video
+
+Watch the [Nimbus demo video](https://drive.google.com/file/d/19ByMlvt7Bus80Tqe3HmxZf0YbRlwPny1/view?usp=sharing).
+
+## Recent capabilities
+
+- Multi-turn follow-up questions keep the previous question as context. The API can resolve references and short changes such as a different employee type, grade, city tier, or expense category.
+- Answers include source passages and Google Drive links when the source file is available.
+- Structured travel and leave tables use exact row and column matches. Unsupported grades and tiers return an abstention.
+- Grounding checks compare answer claims with quoted records, including prompt-injection attempts and unsupported updates.
+- A 154-question live question set covers supported and unsupported questions, follow-ups, scenarios, and injection attempts. Run it and review its saved results using the instructions below.
+
 ## Browser workspace and Google Drive setup
 
 Open [Nimbus](http://127.0.0.1:8765/) after starting the server. The frontend provides chat with expandable source passages, document counts, sync controls, and a **Set up Google Drive** form. The frontend and API share one server.
