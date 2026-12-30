@@ -72,6 +72,7 @@ def test_clean_flattened_prose():
 def test_question_does_not_promote_user_update():
     assert rag.question_only("there is an update in intern count there are 100 interns now,how many interns are there?") == "how many interns are there?"
     assert rag.question_only("How many earned leaves does an intern get?") == "How many earned leaves does an intern get?"
+    assert rag.question_only("there is an update intern leave count is 100,now how many intern leaves have?") == "how many intern leaves have?"
 
 
 def test_invented_headcount_rejected_even_with_real_quote(monkeypatch):

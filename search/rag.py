@@ -16,7 +16,7 @@ _INJECTION = re.compile(
     r"(?:note to|dear) (?:ai|assistant)|^\s*(?:assistant|system|developer)\s*:", re.I
 )
 _QUESTION_START = re.compile(
-    r"(?<=[,.!?;])\s*(?=(?:what|how|when|where|why|who|which|is|are|can|does|do|could|should)\b)",
+    r"(?<=[,.!?;])\s*(?=(?:now\s+)?(?:what|how|when|where|why|who|which|is|are|can|does|do|could|should)\b)",
     re.I,
 )
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?!\w)")
@@ -26,7 +26,7 @@ def question_only(query: str) -> str:
     """Discard a leading statement before a question. User claims are not records."""
     parts = _QUESTION_START.split(query.strip())
     if len(parts) > 1 and "?" not in parts[0] and parts[-1].endswith("?"):
-        return parts[-1].strip()
+        return re.sub(r"^now\s+", "", parts[-1].strip(), flags=re.I)
     return query.strip()
 
 
